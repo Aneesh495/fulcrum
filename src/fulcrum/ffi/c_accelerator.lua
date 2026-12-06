@@ -28,18 +28,13 @@ if has_ffi then
     );
   ]]
 
-  local candidate_paths = {
-    "./src/c/libfulcrum.dylib",
-    "./src/c/libfulcrum.so",
-    "src/c/libfulcrum.dylib",
-    "src/c/libfulcrum.so"
-  }
-
-  for _, path in ipairs(candidate_paths) do
-    local ok, lib = pcall(ffi.load, path)
-    if ok and lib then
+  local source = debug.getinfo(1, "S").source
+  local lib_dir = source:match("^@(.*[/])fulcrum/ffi/c_accelerator%.lua$")
+  local suffix = ({ Linux = "so", OSX = "dylib" })[ffi.os]
+  if lib_dir and suffix then
+    local ok, lib = pcall(ffi.load, lib_dir .. "c/libfulcrum." .. suffix)
+    if ok then
       clib = lib
-      break
     end
   end
 end
