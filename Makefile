@@ -21,7 +21,7 @@ all: c_lib test
 
 c_lib: $(C_OUT)
 
-$(C_OUT): $(C_SRC)
+$(C_OUT): $(C_SRC) src/c/fulcrum_c.h
 	@mkdir -p src/c
 	$(CC) $(CFLAGS) $(SHLIB_FLAGS) -Isrc/c -o $@ $(C_SRC)
 
