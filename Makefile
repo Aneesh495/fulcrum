@@ -35,8 +35,7 @@ bench:
 	LUA_PATH="src/?.lua;src/?/init.lua;;" $(LUA) bench/run_benchmarks.lua
 
 clean:
-	rm -f src/c/*.$(SHLIB_EXT) src/c/*.o
-	rm -f *.csv *.obj *.jsonl
+	rm -f "$(C_OUT)"
 
 help:
 	@echo "Fulcrum: Lie Group Variational Integrator and Multibody Dynamics Engine"
@@ -45,4 +44,4 @@ help:
 	@echo "  make test-jit  Run unit test suite using LuaJIT and C accelerator"
 	@echo "  make bench     Run performance benchmarks"
 	@echo "  make c_lib     Compile optional C accelerator shared library"
-	@echo "  make clean     Remove build artifacts and temporary files"
+	@echo "  make clean     Remove the built C acceleration library"
