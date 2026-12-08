@@ -33,7 +33,7 @@ end
 function terminal.draw_box(title, lines, width)
   width = width or 50
   local out = {}
-  local header = "┌─ " .. title .. " " .. string.rep("─", math.max(0, width - #title - 5)) .. "┐"
+  local header = "┌─ " .. title .. " " .. string.rep("─", math.max(0, width - #title - 3)) .. "┐"
   table.insert(out, header)
 
   for _, line in ipairs(lines) do
