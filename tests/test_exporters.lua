@@ -30,6 +30,13 @@ runner.test("CSV trajectory telemetry logger", function()
   runner.assert_true(string.find(csv_str, "0.01,0.105,-0.198", 1, true) ~= nil, "Contains logged row values")
 end)
 
+runner.test("CSV fields quote delimiters, quotes and line breaks", function()
+  local logger = csv_logger.new({ "id", "note,label", "enabled" })
+  logger:log({ id = 7, ["note,label"] = 'a"b\nc\rd', enabled = false })
+  runner.assert_equal(logger:to_csv_string(),
+    'id,"note,label",enabled\n7,"a""b\nc\rd",false', "CSV escaping and false values")
+end)
+
 runner.test("JSON serializer and trajectory format", function()
   local data = {
     robot = "arm_3dof",
