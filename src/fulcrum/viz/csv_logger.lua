@@ -13,7 +13,9 @@ function csv_logger:log(row_data)
   local row = {}
   if #self.headers > 0 then
     for i, h in ipairs(self.headers) do
-      local val = row_data[h] or row_data[i] or 0.0
+      local val = row_data[h]
+      if val == nil then val = row_data[i] end
+      if val == nil then val = 0.0 end
       table.insert(row, val)
     end
   else
@@ -24,22 +26,26 @@ function csv_logger:log(row_data)
   table.insert(self.rows, row)
 end
 
+local function encode_row(row)
+  local fields = {}
+  for i, value in ipairs(row) do
+    local text = type(value) == "number" and string.format("%.8g", value) or tostring(value)
+    if text:find('[,"\r\n]') then
+      text = '"' .. text:gsub('"', '""') .. '"'
+    end
+    fields[i] = text
+  end
+  return table.concat(fields, ",")
+end
+
 function csv_logger:to_csv_string()
   local lines = {}
   if #self.headers > 0 then
-    table.insert(lines, table.concat(self.headers, ","))
+    table.insert(lines, encode_row(self.headers))
   end
 
   for _, row in ipairs(self.rows) do
-    local str_vals = {}
-    for _, val in ipairs(row) do
-      if type(val) == "number" then
-        table.insert(str_vals, string.format("%.8g", val))
-      else
-        table.insert(str_vals, tostring(val))
-      end
-    end
-    table.insert(lines, table.concat(str_vals, ","))
+    table.insert(lines, encode_row(row))
   end
 
   return table.concat(lines, "\n")
