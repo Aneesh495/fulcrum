@@ -661,18 +661,28 @@
   });
 
   elPlay.disabled = true;
+  elReset.disabled = true;
   elScenario.disabled = true;
+  elScrubber.disabled = true;
   fetch('./trajectory.json').then(response => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   }).then(trajectory => {
+    if (!trajectory?.frames?.length || !Number.isFinite(trajectory.metadata?.dt)
+        || trajectory.metadata.dt <= 0) throw new Error('Invalid recording');
     state.trajectory = trajectory;
     initScenario('recorded');
+  }).catch(() => {
+    elScenario.querySelector('option[value="recorded"]').disabled = true;
+    state.scenario = elScenario.value = 'double_pendulum';
+    initScenario(state.scenario);
+    document.getElementById('recording-status').textContent =
+      'Native recording unavailable. You can still play the browser illustrations.';
+  }).then(() => {
     elPlay.disabled = false;
+    elReset.disabled = false;
     elScenario.disabled = false;
     requestAnimationFrame(animate);
-  }).catch(() => {
-    elIntegrator.textContent = 'Trajectory unavailable';
   });
 
 })();

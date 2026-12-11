@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+const recording = JSON.parse(readFileSync(new URL('../web/trajectory.json', import.meta.url), 'utf8'));
+
+function load(fetch) {
+  const nodes = new Map();
+  const controls = [];
+  const document = {
+    getElementById(id) {
+      if (!nodes.has(id)) {
+        const events = new Map();
+        nodes.set(id, {
+          value: id === 'scenario-select' ? 'recorded' : '',
+          disabled: false, textContent: '',
+          getContext: () => ({}),
+          parentElement: { getBoundingClientRect: () => ({ width: 800, height: 500 }) },
+          addEventListener: (name, listener) => events.set(name, listener),
+          emit(name) { events.get(name)?.({ target: this }); },
+          querySelector: () => recordedOption,
+        });
+      }
+      return nodes.get(id);
+    },
+    querySelectorAll: () => [],
+  };
+  const recordedOption = { disabled: false };
+  runInNewContext(app, {
+    document, fetch,
+    window: { devicePixelRatio: 1, addEventListener() {} },
+    performance: { now: () => 0 },
+    requestAnimationFrame: action => controls.push(action),
+  });
+  return { element: id => document.getElementById(id), controls, recordedOption };
+}
+
+test('missing native recording leaves browser illustrations playable', async () => {
+  const { element, controls, recordedOption } = load(async () => ({ ok: false, status: 404 }));
+  await new Promise(setImmediate);
+  assert.equal(element('scenario-select').disabled, false, 'missing asset must not disable other scenarios');
+  assert.equal(element('scenario-select').value, 'double_pendulum');
+  assert.equal(element('btn-reset').disabled, false);
+  assert.equal(recordedOption.disabled, true);
+  assert.equal(element('timeline-scrubber').disabled, true);
+  assert.match(element('recording-status').textContent, /Native recording unavailable/);
+  assert.equal(controls.length, 1);
+  element('btn-play').emit('click');
+  assert.match(element('btn-play').textContent, /Pause/);
+  element('scenario-select').value = 'newtons_cradle';
+  element('scenario-select').emit('change');
+  assert.match(element('btn-play').textContent, /Play/);
+});
+
+test('reset and seek stay locked until the recording request resolves', async () => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const { element } = load(() => pending);
+  assert.equal(element('btn-reset').disabled, true);
+  assert.equal(element('timeline-scrubber').disabled, true);
+  release({ ok: true, json: async () => recording });
+  await new Promise(setImmediate);
+  assert.equal(element('btn-reset').disabled, false);
+  assert.equal(element('timeline-scrubber').disabled, false);
+});
+
+test('an empty recording also falls back to an illustration', async () => {
+  const { element } = load(async () => ({ ok: true, json: async () => ({ frames: [] }) }));
+  await new Promise(setImmediate);
+  assert.equal(element('scenario-select').disabled, false);
+  assert.equal(element('scenario-select').value, 'double_pendulum');
+});
+
+test('the bundled native recording remains the default when available', async () => {
+  const { element, controls, recordedOption } = load(async () => ({ ok: true, json: async () => recording }));
+  await new Promise(setImmediate);
+  assert.equal(element('scenario-select').value, 'recorded');
+  assert.equal(recordedOption.disabled, false);
+  assert.equal(element('timeline-scrubber').disabled, false);
+  assert.equal(element('recording-status').textContent, '');
+  assert.equal(element('val-integrator').textContent, recording.metadata.integrator);
+  assert.equal(controls.length, 1);
+});
