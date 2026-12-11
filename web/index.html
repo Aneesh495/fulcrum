@@ -16,7 +16,7 @@
       </div>
       <div class="header-controls">
         <label for="scenario-select">Scenario:</label>
-        <select id="scenario-select" aria-label="Scenario">
+        <select id="scenario-select" aria-label="Scenario" disabled>
           <option value="recorded" selected>Native double-pendulum recording</option>
           <option value="dzhanibekov">Dzhanibekov Intermediate Axis Flip (SO(3) LGVI)</option>
           <option value="double_pendulum">Double Pendulum Chaos (Symplectic Verlet)</option>
@@ -24,11 +24,13 @@
           <option value="manipulator_7dof">7-DOF Manipulator (Operational Space IK)</option>
           <option value="quadruped">12-DOF Quadruped Trotting Gait</option>
         </select>
-        <button id="btn-reset" class="btn">↺ Reset</button>
-        <button id="btn-play" class="btn btn-primary">▶ Play</button>
+        <button id="btn-reset" class="btn" disabled>↺ Reset</button>
+        <button id="btn-play" class="btn btn-primary" disabled>▶ Play</button>
       </div>
     </header>
     <p class="recording-note">Replay the Lua integrator's exported trajectory. Other scenarios run as browser illustrations. <a href="https://github.com/Aneesh495/fulcrum/blob/main/examples/08_web_visualizer_export.lua">Trajectory exporter</a></p>
+
+    <p id="recording-status" class="recording-note" role="status"></p>
 
     <main class="main-content">
       <div class="viewport-panel">
@@ -36,8 +38,8 @@
         <div class="hud-overlay">
           <div class="hud-item"><span class="hud-label">FPS:</span> <span id="val-fps">60</span></div>
           <div class="hud-item"><span class="hud-label">Sim Time:</span> <span id="val-time">0.000 s</span></div>
-          <div class="hud-item"><span class="hud-label">Integrator:</span> <span id="val-integrator">SO(3) Discrete Variational</span></div>
-          <div class="hud-item"><span class="hud-label">Relative Energy Drift:</span> <span id="val-drift">1.42e-12</span></div>
+          <div class="hud-item"><span class="hud-label">Integrator:</span> <span id="val-integrator">Unavailable</span></div>
+          <div class="hud-item"><span class="hud-label">Relative Energy Drift:</span> <span id="val-drift">Unavailable</span></div>
         </div>
       </div>
 
@@ -47,19 +49,19 @@
           <div class="telemetry-grid">
             <div class="stat-card">
               <span class="stat-label">Total Energy (H)</span>
-              <span id="stat-energy" class="stat-val">14.8210 J</span>
+              <span id="stat-energy" class="stat-val">Unavailable</span>
             </div>
             <div class="stat-card">
               <span class="stat-label">Kinetic Energy (T)</span>
-              <span id="stat-ke" class="stat-val">14.8210 J</span>
+              <span id="stat-ke" class="stat-val">Unavailable</span>
             </div>
             <div class="stat-card">
               <span class="stat-label">Potential Energy (V)</span>
-              <span id="stat-pe" class="stat-val">0.0000 J</span>
+              <span id="stat-pe" class="stat-val">Unavailable</span>
             </div>
             <div class="stat-card">
               <span class="stat-label">Angular Momentum |L|</span>
-              <span id="stat-momentum" class="stat-val">5.4311 Nms</span>
+              <span id="stat-momentum" class="stat-val">Unavailable</span>
             </div>
           </div>
         </div>
@@ -93,7 +95,7 @@
     <footer class="footer">
       <div class="playback-bar">
         <span id="scrubber-time-start">0.00s</span>
-        <input type="range" id="timeline-scrubber" aria-label="Seek recorded trajectory" min="0" max="1000" value="0">
+        <input type="range" id="timeline-scrubber" aria-label="Seek recorded trajectory" disabled min="0" max="1000" value="0">
         <span id="scrubber-time-end">10.00s</span>
       </div>
       <div class="speed-control">
