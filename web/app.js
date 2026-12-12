@@ -28,7 +28,7 @@
     scenario: 'recorded',
     playing: false,
     trajectory: null,
-    replayTime: 0,
+    replayPosition: 0,
     time: 0.0,
     speed: 1.0,
     fps: 60,
@@ -199,7 +199,7 @@
   // Physics Simulation Scenarios
   function initScenario(name) {
     state.time = 0.0;
-    state.replayTime = 0;
+    state.replayPosition = 0;
     state.playing = false;
     elPlay.textContent = '▶ Play';
     elScrubber.disabled = name !== 'recorded';
@@ -601,8 +601,8 @@
       const elapsed = (deltaMs / 1000) * state.speed;
       if (state.scenario === 'recorded') {
         const { frames, metadata } = state.trajectory;
-        state.replayTime += elapsed;
-        const index = Math.min(frames.length - 1, Math.floor(state.replayTime / metadata.dt));
+        state.replayPosition += elapsed / metadata.dt;
+        const index = Math.min(frames.length - 1, Math.floor(state.replayPosition));
         if (Number(elScrubber.value) !== index) showFrame(index);
         if (index === frames.length - 1) {
           state.playing = false;
@@ -628,7 +628,7 @@
   // Controls Handlers
   elPlay.addEventListener('click', () => {
     if (state.scenario === 'recorded' && !state.playing && elScrubber.value === elScrubber.max) {
-      state.replayTime = 0;
+      state.replayPosition = 0;
       showFrame(0);
     }
     state.playing = !state.playing;
@@ -656,7 +656,7 @@
     state.playing = false;
     elPlay.textContent = '▶ Play';
     const index = Number(elScrubber.value);
-    state.replayTime = index * state.trajectory.metadata.dt;
+    state.replayPosition = index;
     showFrame(index);
   });
 
