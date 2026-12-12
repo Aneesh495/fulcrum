@@ -43,3 +43,5 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/web-recording.test.mjs tests/pages-artifact.test.cjs
+      - name: Exercise replay controls in Chromium
+        run: python3 tests/browser-replay-smoke.py google-chrome
