@@ -9,6 +9,7 @@ const recording = JSON.parse(readFileSync(new URL('../web/trajectory.json', impo
 function load(fetch) {
   const nodes = new Map();
   const controls = [];
+  const context = new Proxy({}, { get: (target, name) => target[name] ?? (() => {}) });
   const document = {
     getElementById(id) {
       if (!nodes.has(id)) {
@@ -16,7 +17,7 @@ function load(fetch) {
         nodes.set(id, {
           value: id === 'scenario-select' ? 'recorded' : '',
           disabled: false, textContent: '',
-          getContext: () => ({}),
+          getContext: () => context,
           parentElement: { getBoundingClientRect: () => ({ width: 800, height: 500 }) },
           addEventListener: (name, listener) => events.set(name, listener),
           emit(name) { events.get(name)?.({ target: this }); },
@@ -82,4 +83,18 @@ test('the bundled native recording remains the default when available', async ()
   assert.equal(element('recording-status').textContent, '');
   assert.equal(element('val-integrator').textContent, recording.metadata.integrator);
   assert.equal(controls.length, 1);
+});
+
+test('resuming an exact frame never jumps backwards before time advances', async () => {
+  const { element, controls } = load(async () => ({ ok: true, json: async () => recording }));
+  await new Promise(setImmediate);
+  const seek = element('timeline-scrubber');
+  seek.value = 29;
+  seek.emit('input');
+  assert.equal(seek.value, 29);
+  element('btn-play').emit('click');
+  controls.shift()(0);
+  assert.equal(seek.value, 29, 'first resume frame must preserve the seek position');
+  controls.shift()(11);
+  assert.equal(seek.value, 30, 'replay still advances after one frame interval');
 });
