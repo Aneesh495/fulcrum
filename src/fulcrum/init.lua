@@ -2,7 +2,7 @@
 -- Top-level module aggregator for the Fulcrum Geometric Mechanics and Multibody Dynamics Engine.
 
 local fulcrum = {
-  _VERSION     = "1.0.0",
+  _VERSION     = require("fulcrum.version").string,
   _DESCRIPTION = "Geometric mechanics, Lie group variational integrators, and articulated multibody dynamics",
   _AUTHOR      = "Fulcrum Contributors",
   _LICENSE     = "MIT"
