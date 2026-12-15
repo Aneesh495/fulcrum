@@ -155,9 +155,12 @@ make bench       # Runs ABA vs CRBA, Symplectic Drift, and Lemke vs PGS benchmar
 
 ## Demonstrations & Examples
 
-Fulcrum includes 8 end-to-end executable demonstrations in `examples/`:
+Fulcrum includes 8 end-to-end executable demonstrations in `examples/`. Run these from the repository or source archive root:
 
 ```bash
+# Let Lua resolve Fulcrum modules for the direct example commands below.
+export LUA_PATH="src/?.lua;src/?/init.lua;;"
+
 # 1. Dzhanibekov Effect (Intermediate-axis instability on SO(3) with terminal 3D rasterizer)
 lua examples/01_dzhanibekov.lua
 
@@ -180,7 +183,7 @@ lua examples/06_quadruped_trot.lua
 lua examples/07_trajectory_optimization.lua
 
 # 8. Web Visualizer Export (Simulates and records 200-frame trajectory to web/trajectory.json)
-lua examples/08_web_visualizer_export.lua
+make web-recording
 ```
 
 ---
