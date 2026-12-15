@@ -660,6 +660,21 @@
     showFrame(index);
   });
 
+  function isRecordingUsable(recording) {
+    const { frames, metadata } = recording ?? {};
+    const triple = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+    if (!Array.isArray(frames) || !frames.length || !Number.isFinite(metadata?.dt)
+        || metadata.dt <= 0 || typeof metadata.integrator !== 'string') return false;
+    return frames.every(frame => {
+      if (!frame || !['time', 'energy', 'kinetic', 'potential', 'drift'].every(key => Number.isFinite(frame[key]))
+          || !Array.isArray(frame.q) || !frame.q.every(Number.isFinite)
+          || !Array.isArray(frame.links) || frame.links.length < 2) return false;
+      const [first, second] = frame.links;
+      return triple(first?.pos) && triple(second?.pos)
+        && Array.isArray(second?.rot) && second.rot.length === 3 && second.rot.every(triple);
+    });
+  }
+
   elPlay.disabled = true;
   elReset.disabled = true;
   elScenario.disabled = true;
@@ -668,8 +683,7 @@
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   }).then(trajectory => {
-    if (!trajectory?.frames?.length || !Number.isFinite(trajectory.metadata?.dt)
-        || trajectory.metadata.dt <= 0) throw new Error('Invalid recording');
+    if (!isRecordingUsable(trajectory)) throw new Error('Invalid recording');
     state.trajectory = trajectory;
     initScenario('recorded');
   }).catch(() => {
