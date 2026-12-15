@@ -32,6 +32,10 @@ jobs:
         run: |
           make test
 
+      - name: Exercise the documented replay export from a source archive
+        if: matrix.os == 'ubuntu-latest' && matrix.lua-version == '5.4'
+        run: python3 tests/source-archive-replay.py
+
       - name: Run benchmarks
         run: |
           make bench
