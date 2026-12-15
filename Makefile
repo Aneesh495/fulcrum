@@ -15,7 +15,7 @@ endif
 C_SRC = src/c/fulcrum_c.c
 C_OUT = src/c/libfulcrum.$(SHLIB_EXT)
 
-.PHONY: all test test-jit bench clean c_lib help
+.PHONY: all test test-jit bench clean c_lib help web-recording
 
 all: c_lib test
 
@@ -34,6 +34,9 @@ test-jit: c_lib
 bench:
 	LUA_PATH="src/?.lua;src/?/init.lua;;" $(LUA) bench/run_benchmarks.lua
 
+web-recording:
+	LUA_PATH="src/?.lua;src/?/init.lua;;" $(LUA) examples/08_web_visualizer_export.lua
+
 clean:
 	rm -f "$(C_OUT)"
 
@@ -44,4 +47,5 @@ help:
 	@echo "  make test-jit  Run unit test suite using LuaJIT and C accelerator"
 	@echo "  make bench     Run performance benchmarks"
 	@echo "  make c_lib     Compile optional C accelerator shared library"
+	@echo "  make web-recording  Export web/trajectory.json for browser playback"
 	@echo "  make clean     Remove the built C acceleration library"
