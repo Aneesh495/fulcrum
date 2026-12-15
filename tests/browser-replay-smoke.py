@@ -3,6 +3,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
@@ -41,15 +42,56 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(checkReplay, 10))
 </script>"""
 
 
-def main(browser):
+
+FALLBACK_PROBE = """<script>
+const queued = [];
+window.requestAnimationFrame = callback => queued.push(callback);
+document.addEventListener('DOMContentLoaded', function checkFallback() {
+  const play = document.getElementById('btn-play');
+  if (play.disabled || !queued.length) {
+    setTimeout(checkFallback, 10);
+    return;
+  }
+  const seek = document.getElementById('timeline-scrubber');
+  const scenario = document.getElementById('scenario-select');
+  if (!seek.disabled) {
+    seek.value = '29';
+    try { seek.dispatchEvent(new Event('input', { bubbles: true })); } catch {}
+  }
+  play.click();
+  try {
+    queued.shift()(performance.now());
+    const result = document.createElement('p');
+    result.id = 'verification-result';
+    result.textContent = 'Recording fallback: ' + scenario.value + ', ' + seek.disabled
+      + ', ' + (queued.length > 0);
+    document.body.prepend(result);
+  } catch (error) {
+    const result = document.createElement('p');
+    result.id = 'verification-result';
+    result.textContent = 'Replay broke: ' + error.message;
+    document.body.prepend(result);
+  }
+});
+</script>"""
+
+
+def run_journey(browser, corrupt):
+
     with TemporaryDirectory(prefix="fulcrum-browser-") as directory:
         root = Path(directory)
         for name in ("app.js", "styles.css", "trajectory.json"):
             shutil.copyfile(WEB / name, root / name)
+        if corrupt:
+            fixture = root / "trajectory.json"
+            recording = json.loads(fixture.read_text(encoding="utf-8"))
+            recording["frames"][29]["links"] = None
+            fixture.write_text(json.dumps(recording), encoding="utf-8")
+        probe = FALLBACK_PROBE if corrupt else PROBE
         page = (WEB / "index.html").read_text(encoding="utf-8")
         if page.count(APP_TAG) != 1:
             raise RuntimeError("The replay page must load app.js once")
-        (root / "index.html").write_text(page.replace(APP_TAG, PROBE + APP_TAG), encoding="utf-8")
+        (root / "index.html").write_text(page.replace(APP_TAG, probe + APP_TAG), encoding="utf-8")
         handler = partial(SimpleHTTPRequestHandler, directory=root)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             worker = Thread(target=server.serve_forever, daemon=True)
@@ -65,15 +107,18 @@ def main(browser):
             finally:
                 server.shutdown()
                 worker.join()
-        expected = '<p id="verification-result">Replay smoke: 29, 30</p>'
+        marker = ("Recording fallback: double_pendulum, true, true" if corrupt
+                  else "Replay smoke: 29, 30")
+        expected = f'<p id="verification-result">{marker}</p>'
         if expected not in result.stdout:
             marker = next(
                 (line.strip() for line in result.stdout.splitlines() if '<p id="verification-result">' in line),
                 "No result from the replay page",
             )
             raise SystemExit(marker)
-        print("Chromium replay smoke: seek 29, resume stays 29, then advances to 30")
+        print(f"Chromium: {marker}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    run_journey(sys.argv[1], corrupt=False)
+    run_journey(sys.argv[1], corrupt=True)
