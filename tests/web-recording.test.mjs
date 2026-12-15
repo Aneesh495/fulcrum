@@ -98,3 +98,19 @@ test('resuming an exact frame never jumps backwards before time advances', async
   controls.shift()(11);
   assert.equal(seek.value, 30, 'replay still advances after one frame interval');
 });
+
+test('an unusable later frame does not make the native replay selectable', async () => {
+  const broken = structuredClone(recording);
+  broken.frames[29].links = null;
+  const { element, controls, recordedOption } = load(async () => ({
+    ok: true, json: async () => broken,
+  }));
+  await new Promise(setImmediate);
+  assert.equal(element('scenario-select').value, 'double_pendulum');
+  assert.equal(recordedOption.disabled, true);
+  assert.equal(element('timeline-scrubber').disabled, true);
+  assert.equal(element('btn-play').disabled, false);
+  element('btn-play').emit('click');
+  controls.shift()(11);
+  assert.equal(controls.length, 1, 'illustration still animates');
+});
