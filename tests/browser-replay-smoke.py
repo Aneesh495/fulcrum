@@ -76,7 +76,40 @@ document.addEventListener('DOMContentLoaded', function checkFallback() {
 </script>"""
 
 
-def run_journey(browser, corrupt):
+LONG_PROBE = """<script>
+const originalFetch = window.fetch.bind(window);
+window.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  const recording = await response.json();
+  recording.frames = Array(131072).fill(recording.frames[0]);
+  return { ok: response.ok, json: async () => recording };
+};
+const queued = [];
+window.requestAnimationFrame = callback => queued.push(callback);
+document.addEventListener('DOMContentLoaded', function checkLongReplay() {
+  const seek = document.getElementById('timeline-scrubber');
+  if (seek.disabled || !queued.length) {
+    setTimeout(checkLongReplay, 10);
+    return;
+  }
+  seek.value = seek.max;
+  seek.dispatchEvent(new Event('input', { bubbles: true }));
+  let marker;
+  try {
+    queued.shift()(performance.now());
+    marker = 'Long recording: ' + seek.value + ', ' + (queued.length > 0);
+  } catch (error) {
+    marker = 'Long recording failed: ' + error.name;
+  }
+  const result = document.createElement('p');
+  result.id = 'verification-result';
+  result.textContent = marker;
+  document.body.prepend(result);
+});
+</script>"""
+
+
+def run_journey(browser, corrupt, long_recording=False):
 
     with TemporaryDirectory(prefix="fulcrum-browser-") as directory:
         root = Path(directory)
@@ -87,7 +120,7 @@ def run_journey(browser, corrupt):
             recording = json.loads(fixture.read_text(encoding="utf-8"))
             recording["frames"][29]["links"] = None
             fixture.write_text(json.dumps(recording), encoding="utf-8")
-        probe = FALLBACK_PROBE if corrupt else PROBE
+        probe = LONG_PROBE if long_recording else FALLBACK_PROBE if corrupt else PROBE
         page = (WEB / "index.html").read_text(encoding="utf-8")
         if page.count(APP_TAG) != 1:
             raise RuntimeError("The replay page must load app.js once")
@@ -109,6 +142,8 @@ def run_journey(browser, corrupt):
                 worker.join()
         marker = ("Recording fallback: double_pendulum, true, true" if corrupt
                   else "Replay smoke: 29, 30")
+        if long_recording:
+            marker = "Long recording: 131071, true"
         expected = f'<p id="verification-result">{marker}</p>'
         if expected not in result.stdout:
             marker = next(
@@ -122,3 +157,4 @@ def run_journey(browser, corrupt):
 if __name__ == "__main__":
     run_journey(sys.argv[1], corrupt=False)
     run_journey(sys.argv[1], corrupt=True)
+    run_journey(sys.argv[1], corrupt=False, long_recording=True)

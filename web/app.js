@@ -542,8 +542,14 @@
 
     if (state.energyHistory.length < 2) return;
 
-    let minE = Math.min(...state.peHistory, ...state.keHistory, ...state.energyHistory);
-    let maxE = Math.max(...state.peHistory, ...state.keHistory, ...state.energyHistory);
+    let minE = Infinity;
+    let maxE = -Infinity;
+    for (const series of [state.peHistory, state.keHistory, state.energyHistory]) {
+      for (const energy of series) {
+        minE = Math.min(minE, energy);
+        maxE = Math.max(maxE, energy);
+      }
+    }
     if (Math.abs(maxE - minE) < 1e-4) { maxE += 1.0; minE -= 1.0; }
 
     function drawSeries(data, color) {

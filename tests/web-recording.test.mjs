@@ -114,3 +114,15 @@ test('an unusable later frame does not make the native replay selectable', async
   controls.shift()(11);
   assert.equal(controls.length, 1, 'illustration still animates');
 });
+
+test('seeking to the end of a long recording keeps the chart animating', async () => {
+  const long = { ...recording, frames: Array(131072).fill(recording.frames[0]) };
+  const { element, controls } = load(async () => ({ ok: true, json: async () => long }));
+  await new Promise(setImmediate);
+  const seek = element('timeline-scrubber');
+  seek.value = seek.max;
+  seek.emit('input');
+  controls.shift()(0);
+  assert.equal(seek.value, 131071);
+  assert.equal(controls.length, 1);
+});
