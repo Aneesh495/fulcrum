@@ -126,3 +126,18 @@ test('seeking to the end of a long recording keeps the chart animating', async (
   assert.equal(seek.value, 131071);
   assert.equal(controls.length, 1);
 });
+
+test('the timeline starts at the first timestamp in a trimmed recording', async () => {
+  const trimmed = { ...recording, frames: recording.frames.slice(10) };
+  const { element } = load(async () => ({ ok: true, json: async () => trimmed }));
+  await new Promise(setImmediate);
+  const first = trimmed.frames[0].time;
+  const last = trimmed.frames.at(-1).time;
+  assert.ok(first > 0);
+  assert.equal(element('scrubber-time-start').textContent, first.toFixed(2) + 's');
+  assert.equal(element('scrubber-time-end').textContent, last.toFixed(2) + 's');
+  assert.equal(element('timeline-scrubber').value, 0);
+  element('scenario-select').value = 'double_pendulum';
+  element('scenario-select').emit('change');
+  assert.equal(element('scrubber-time-start').textContent, '');
+});

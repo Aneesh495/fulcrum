@@ -35,7 +35,8 @@ function checkReplay() {
   const second = seek.value;
   const result = document.createElement('p');
   result.id = 'verification-result';
-  result.textContent = 'Replay smoke: ' + first + ', ' + second;
+  const start = document.getElementById('scrubber-time-start').textContent;
+  result.textContent = 'Replay smoke: ' + first + ', ' + second + ', start ' + start;
   document.body.prepend(result);
 }
 document.addEventListener('DOMContentLoaded', () => setTimeout(checkReplay, 10));
@@ -141,7 +142,7 @@ def run_journey(browser, corrupt, long_recording=False):
                 server.shutdown()
                 worker.join()
         marker = ("Recording fallback: double_pendulum, true, true" if corrupt
-                  else "Replay smoke: 29, 30")
+                  else "Replay smoke: 29, 30, start 0.01s")
         if long_recording:
             marker = "Long recording: 131071, true"
         expected = f'<p id="verification-result">{marker}</p>'
