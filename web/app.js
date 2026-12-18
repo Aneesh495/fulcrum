@@ -205,7 +205,7 @@
     elScrubber.disabled = name !== 'recorded';
     document.getElementById('recorded-joints').textContent = '';
     const replay = name === 'recorded';
-    document.getElementById('scrubber-time-start').textContent = replay ? '0.00s' : '';
+    document.getElementById('scrubber-time-start').textContent = replay ? state.trajectory.frames[0].time.toFixed(2) + 's' : '';
     document.getElementById('scrubber-time-end').textContent = replay ? state.trajectory.frames.at(-1).time.toFixed(2) + 's' : '';
     elScrubber.max = replay ? state.trajectory.frames.length - 1 : 0;
     if (replay) {
