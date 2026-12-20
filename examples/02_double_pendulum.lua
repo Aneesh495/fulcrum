@@ -1,19 +1,19 @@
 -- examples/02_double_pendulum.lua
 -- Demonstrates chaotic double pendulum dynamics integrated with the
--- 4th-order Forest-Ruth symplectic integrator and Featherstone ABA algorithm.
+-- 4th-order implicit Gauss-Legendre integrator and Featherstone ABA algorithm.
 -- Logs high-frequency telemetry and exports trajectory to CSV.
 
 local vec3 = require("fulcrum.math.vec3")
 local matrix = require("fulcrum.math.matrix")
 local pendulums = require("fulcrum.models.pendulums")
 local crba = require("fulcrum.dynamics.crba")
-local forest_ruth = require("fulcrum.integrators.forest_ruth")
+local gauss_legendre = require("fulcrum.integrators.gauss_legendre")
 local csv_logger = require("fulcrum.viz.csv_logger")
 local terminal = require("fulcrum.viz.terminal")
 
 print(terminal.CLEAR_SCREEN .. terminal.CURSOR_HOME)
 print(terminal.rgb_fg(0, 229, 255) .. terminal.BOLD .. "=== FULCRUM: CHAOTIC DOUBLE PENDULUM DYNAMICS ===" .. terminal.RESET)
-print(terminal.rgb_fg(139, 148, 158) .. "4th-Order Symplectic Forest-Ruth Integration & Featherstone Articulated Dynamics\n" .. terminal.RESET)
+print(terminal.rgb_fg(139, 148, 158) .. "4th-Order Implicit Gauss-Legendre Integration & Featherstone Articulated Dynamics\n" .. terminal.RESET)
 
 -- Build 2-DOF double pendulum
 local model, meta = pendulums.double_pendulum({
@@ -60,7 +60,8 @@ local max_drift = 0.0
 
 for step = 1, total_steps do
   local t = step * dt
-  q, qd = forest_ruth.step(model, q, qd, tau, dt)
+  -- ABA depends on velocity here; a separable drift/kick split is not appropriate.
+  q, qd = gauss_legendre.step4(model, q, qd, tau, dt)
 
   local E = compute_total_energy(q, qd)
   local drift = math.abs((E - E0) / E0)
@@ -88,7 +89,7 @@ local summary = {
   string.format("Simulation Time:     %.3f seconds (%d steps at dt = %.4f s)", total_steps * dt, total_steps, dt),
   string.format("Initial Energy (E0): %+.6f J", E0),
   string.format("Final Energy:        %+.6f J", compute_total_energy(q, qd)),
-  string.format("Max Relative Drift:  %.3e (Forest-Ruth 4th order symplectic)", max_drift),
+  string.format("Max Relative Drift:  %.3e (Gauss-Legendre 4th order)", max_drift),
   string.format("Exported Datafile:   %s", csv_path)
 }
 print(terminal.draw_box("SIMULATION SUMMARY", summary, 74))
