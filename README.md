@@ -164,7 +164,7 @@ export LUA_PATH="src/?.lua;src/?/init.lua;;"
 # 1. Dzhanibekov Effect (Intermediate-axis instability on SO(3) with terminal 3D rasterizer)
 lua examples/01_dzhanibekov.lua
 
-# 2. Chaotic Double Pendulum (Forest-Ruth 4th-order symplectic integration + CSV export)
+# 2. Chaotic Double Pendulum (implicit 4th-order Gauss-Legendre integration + CSV export)
 lua examples/02_double_pendulum.lua
 
 # 3. Newton's Cradle (5-ball impact propagation via Moreau-Jean Lemke LCP)
