@@ -9,7 +9,11 @@ const recording = JSON.parse(readFileSync(new URL('../web/trajectory.json', impo
 function load(fetch) {
   const nodes = new Map();
   const controls = [];
+  let chartClears = 0;
   const context = new Proxy({}, { get: (target, name) => target[name] ?? (() => {}) });
+  const chartContext = new Proxy({ clearRect() { chartClears++; } }, {
+    get: (target, name) => target[name] ?? (() => {}),
+  });
   const document = {
     getElementById(id) {
       if (!nodes.has(id)) {
@@ -17,7 +21,7 @@ function load(fetch) {
         nodes.set(id, {
           value: id === 'scenario-select' ? 'recorded' : '',
           disabled: false, textContent: '',
-          getContext: () => context,
+          getContext: () => id === 'canvas-chart' ? chartContext : context,
           parentElement: { getBoundingClientRect: () => ({ width: 800, height: 500 }) },
           addEventListener: (name, listener) => events.set(name, listener),
           emit(name) { events.get(name)?.({ target: this }); },
@@ -35,7 +39,7 @@ function load(fetch) {
     performance: { now: () => 0 },
     requestAnimationFrame: action => controls.push(action),
   });
-  return { element: id => document.getElementById(id), controls, recordedOption };
+  return { element: id => document.getElementById(id), controls, recordedOption, chartClears: () => chartClears };
 }
 
 test('missing native recording leaves browser illustrations playable', async () => {
@@ -140,4 +144,33 @@ test('the timeline starts at the first timestamp in a trimmed recording', async 
   element('scenario-select').value = 'double_pendulum';
   element('scenario-select').emit('change');
   assert.equal(element('scrubber-time-start').textContent, '');
+});
+
+test('paused recording redraws its chart only when the visible data changes', async () => {
+  const { element, controls, chartClears } = load(async () => ({
+    ok: true, json: async () => recording,
+  }));
+  await new Promise(setImmediate);
+  const seek = element('timeline-scrubber');
+  seek.value = 29;
+  seek.emit('input');
+  controls.shift()(0);
+  assert.equal(chartClears(), 1);
+  for (let frame = 1; frame <= 60; frame++) controls.shift()(frame * 16);
+  assert.equal(chartClears(), 1, 'paused animation must not repaint an unchanged chart');
+  seek.value = 30;
+  seek.emit('input');
+  controls.shift()(976);
+  assert.equal(chartClears(), 2, 'seeking paints changed history once');
+  element('btn-reset').emit('click');
+  controls.shift()(992);
+  assert.equal(chartClears(), 3, 'reset clears the previously drawn chart');
+  element('scenario-select').value = 'double_pendulum';
+  element('scenario-select').emit('change');
+  controls.shift()(1008);
+  assert.equal(chartClears(), 4, 'switch clears the recorded chart');
+  element('btn-play').emit('click');
+  controls.shift()(1024);
+  controls.shift()(1040);
+  assert.equal(chartClears(), 6, 'live energy updates still repaint');
 });
