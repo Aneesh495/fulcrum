@@ -150,6 +150,27 @@ function vec3.slerp(a, b, t)
     local res = vec3.lerp(a, b, t)
     return res
   end
+  if dot < -0.9995 then
+    -- Avoid dividing by sin(theta) near pi. The normal retains the
+    -- destination plane even when the dot product rounds to -1.
+    local normal = vec3.cross(u1, u2)
+    local sin_theta = vec3.norm(normal)
+    local theta
+    if sin_theta <= 1e-15 then
+      -- Opposite directions admit many arcs. Choose the least aligned axis.
+      local x, y, z = math.abs(u1.x), math.abs(u1.y), math.abs(u1.z)
+      local axis = x <= y and x <= z and vec3.unit_x()
+        or (y <= z and vec3.unit_y() or vec3.unit_z())
+      normal = vec3.cross(u1, axis)
+      theta = math.pi
+    else
+      local atan2 = math.atan2 or math.atan
+      theta = atan2(sin_theta, dot)
+    end
+    local tangent = vec3.unit(vec3.cross(normal, u1))
+    local len = na + (nb - na) * t
+    return (u1 * math.cos(t * theta) + tangent * math.sin(t * theta)) * len
+  end
   if dot < -1.0 then dot = -1.0 elseif dot > 1.0 then dot = 1.0 end
   local theta = math.acos(dot)
   local sin_theta = math.sin(theta)
