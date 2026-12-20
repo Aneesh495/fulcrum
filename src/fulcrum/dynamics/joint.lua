@@ -31,7 +31,8 @@ function joint.revolute(axis, name)
 
     transform = function(q)
       local theta = (type(q) == "table") and q[1] or (q or 0.0)
-      local R = mat3.from_axis_angle(u_axis, theta)
+      -- Motion transforms map parent-frame coordinates into the rotating child.
+      local R = mat3.from_axis_angle(u_axis, -theta)
       return spatial.transform(R, vec3.zero())
     end,
 
