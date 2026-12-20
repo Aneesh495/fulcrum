@@ -18,9 +18,11 @@ runner.test("Revolute joint subspace and transform", function()
   runner.assert_near(S[4][1], 0.0)
 
   local X_J = j.transform(math.pi * 0.5)
-  -- 90 deg rotation around Z
-  runner.assert_near(X_J[1][2], -1.0, 1e-10)
-  runner.assert_near(X_J[2][1], 1.0, 1e-10)
+  -- A child rotated +90 deg about Z sees parent +X as child -Y.
+  local parent_x = { 0, 0, 0, 1, 0, 0 }
+  local child_x = matrix.mul_vec(X_J, parent_x)
+  runner.assert_near(child_x[4], 0.0, 1e-10)
+  runner.assert_near(child_x[5], -1.0, 1e-10)
 end)
 
 runner.test("Prismatic joint subspace and translation", function()

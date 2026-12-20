@@ -42,3 +42,35 @@ runner.test("ABA forward dynamics inverted by RNEA: RNEA(q, qd, ABA(q, qd, tau))
     runner.assert_near(tau_recovered[i], tau[i], 1e-9)
   end
 end)
+
+runner.test("Two-link pendulum follows the signed planar equations", function()
+  local pendulums = require("fulcrum.models.pendulums")
+  local q = { 2.1, -1.6 }
+  local s, c = math.sin(q[2]), math.cos(q[2])
+  -- Two unit-mass, unit-length rods with the joints at their ends.
+  local M11, M12, M22 = 5/3 + c, 1/3 + c/2, 1/3
+  local det = M11 * M22 - M12 * M12
+  local function check(g, w, tau)
+    local m = pendulums.double_pendulum({ gravity = vec3.new(0, 0, -g) })
+    local g2 = g * math.sin(q[1] + q[2]) / 2
+    local g1 = 1.5 * g * math.sin(q[1]) + g2
+    local c1 = -s * (w[1]*w[2] + w[2]*w[2]/2)
+    local c2 = s * w[1]*w[1]/2
+    local f1, f2 = tau[1] - g1 - c1, tau[2] - g2 - c2
+
+    local qdd = aba.forward_dynamics(m, q, w, tau)
+    runner.assert_near(qdd[1], (M22*f1 - M12*f2) / det, 1e-9)
+    runner.assert_near(qdd[2], (M11*f2 - M12*f1) / det, 1e-9)
+
+    local static = rnea.gravity_terms(m, q)
+    local velocity = rnea.coriolis_centrifugal(m, q, w)
+    runner.assert_near(static[1], g1, 1e-9)
+    runner.assert_near(static[2], g2, 1e-9)
+    runner.assert_near(velocity[1], c1, 1e-9)
+    runner.assert_near(velocity[2], c2, 1e-9)
+  end
+  check(9.81, {0, 0}, {0, 0})
+  check(0, {1.2, -0.7}, {0, 0})
+  check(0, {0, 0}, {0.8, -1.1})
+  check(9.81, {1.2, -0.7}, {0.8, -1.1})
+end)
