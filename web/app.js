@@ -32,6 +32,7 @@
     time: 0.0,
     speed: 1.0,
     fps: 60,
+    chartDirty: true,
     energyHistory: [],
     keHistory: [],
     peHistory: [],
@@ -218,6 +219,7 @@
     for (const field of [elEnergy, elKe, elPe, elMomentum, elDrift]) {
       if (field) field.textContent = 'Unavailable';
     }
+    state.chartDirty = true;
     state.energyHistory = [];
     state.keHistory = [];
     state.peHistory = [];
@@ -400,6 +402,7 @@
   }
 
   function recordEnergy(total, ke, pe) {
+    state.chartDirty = true;
     state.energyHistory.push(total);
     state.keHistory.push(ke);
     state.peHistory.push(pe);
@@ -536,6 +539,8 @@
 
   // Energy Chart Rendering
   function renderChart() {
+    if (!state.chartDirty) return;
+    state.chartDirty = false;
     const w = canvasChart.width;
     const h = canvasChart.height;
     ctxChart.clearRect(0, 0, w, h);
@@ -583,6 +588,7 @@
     state.time = frame.time;
     elScrubber.value = index;
     const history = frames.slice(0, index + 1);
+    state.chartDirty = true;
     state.energyHistory = history.map(item => item.energy);
     state.keHistory = history.map(item => item.kinetic);
     state.peHistory = history.map(item => item.potential);
