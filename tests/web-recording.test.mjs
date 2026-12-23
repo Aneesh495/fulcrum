@@ -174,3 +174,12 @@ test('paused recording redraws its chart only when the visible data changes', as
   controls.shift()(1040);
   assert.equal(chartClears(), 6, 'live energy updates still repaint');
 });
+
+test('recordings with a backwards timestamp fall back to an illustration', async () => {
+  const broken = structuredClone(recording);
+  broken.frames[29].time = broken.frames[28].time - 1;
+  const { element, recordedOption } = load(async () => ({ ok: true, json: async () => broken }));
+  await new Promise(setImmediate);
+  assert.equal(element('scenario-select').value, 'double_pendulum');
+  assert.equal(recordedOption.disabled, true);
+});
