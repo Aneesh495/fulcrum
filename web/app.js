@@ -677,8 +677,9 @@
     const triple = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
     if (!Array.isArray(frames) || !frames.length || !Number.isFinite(metadata?.dt)
         || metadata.dt <= 0 || typeof metadata.integrator !== 'string') return false;
-    return frames.every(frame => {
+    return frames.every((frame, index) => {
       if (!frame || !['time', 'energy', 'kinetic', 'potential', 'drift'].every(key => Number.isFinite(frame[key]))
+          || (index > 0 && frame.time < frames[index - 1].time)
           || !Array.isArray(frame.q) || !frame.q.every(Number.isFinite)
           || !Array.isArray(frame.links) || frame.links.length < 2) return false;
       const [first, second] = frame.links;
