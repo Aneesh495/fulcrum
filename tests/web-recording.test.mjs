@@ -183,3 +183,32 @@ test('recordings with a backwards timestamp fall back to an illustration', async
   assert.equal(element('scenario-select').value, 'double_pendulum');
   assert.equal(recordedOption.disabled, true);
 });
+
+test('irregular recorded timestamps drive playback rather than the metadata nominal interval', async () => {
+  const irregular = { ...recording, frames: recording.frames.slice(0,3).map((frame,index) => ({
+    ...frame, time: [10,10.25,11][index],
+  })) };
+  const { element, controls } = load(async () => ({ ok: true, json: async () => irregular }));
+  await new Promise(setImmediate);
+  const seek = element('timeline-scrubber');
+  element('btn-play').emit('click');
+  controls.shift()(0);
+  controls.shift()(50);
+  assert.equal(seek.value, 0, 'nominal dt must not advance before the next recorded timestamp');
+  for (let i=2;i<=6;i++) controls.shift()(i*50);
+  assert.equal(seek.value, 1);
+  assert.match(element('val-time').textContent, /10\.250/);
+});
+
+test('replay button recognizes end of recording regardless of DOM string coercion', async () => {
+  const { element } = load(async () => ({ ok: true, json: async () => recording }));
+  await new Promise(setImmediate);
+  const seek = element('timeline-scrubber');
+  seek.value = String(seek.max);
+  seek.emit('input');
+  // Real range elements expose strings, while setting max in the test
+  // creates a number; the endpoint check must compare numeric positions.
+  seek.value = String(seek.max);
+  element('btn-play').emit('click');
+  assert.equal(seek.value, 0);
+});

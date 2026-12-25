@@ -28,7 +28,7 @@
     scenario: 'recorded',
     playing: false,
     trajectory: null,
-    replayPosition: 0,
+    replayTime: 0,
     time: 0.0,
     speed: 1.0,
     fps: 60,
@@ -200,7 +200,7 @@
   // Physics Simulation Scenarios
   function initScenario(name) {
     state.time = 0.0;
-    state.replayPosition = 0;
+    state.replayTime = name === 'recorded' ? state.trajectory.frames[0].time : 0;
     state.playing = false;
     elPlay.textContent = '▶ Play';
     elScrubber.disabled = name !== 'recorded';
@@ -612,10 +612,22 @@
     if (state.playing) {
       const elapsed = (deltaMs / 1000) * state.speed;
       if (state.scenario === 'recorded') {
-        const { frames, metadata } = state.trajectory;
-        state.replayPosition += elapsed / metadata.dt;
-        const index = Math.min(frames.length - 1, Math.floor(state.replayPosition));
-        if (Number(elScrubber.value) !== index) showFrame(index);
+        const { frames } = state.trajectory;
+        state.replayTime += Math.max(0, elapsed);
+        // Use actual frame timestamps rather than a nominal fixed interval.
+        // Keep the current seek position on zero elapsed time, including
+        // duplicate timestamps, and advance monotonically thereafter.
+        const current = Number(elScrubber.value);
+        let low = current, high = frames.length - 1;
+        if (elapsed > 0) {
+          while (low < high) {
+            const mid = Math.ceil((low + high) / 2);
+            if (frames[mid].time <= state.replayTime) low = mid;
+            else high = mid - 1;
+          }
+        }
+        const index = low;
+        if (current !== index) showFrame(index);
         if (index === frames.length - 1) {
           state.playing = false;
           elPlay.textContent = '▶ Replay';
@@ -639,8 +651,8 @@
 
   // Controls Handlers
   elPlay.addEventListener('click', () => {
-    if (state.scenario === 'recorded' && !state.playing && elScrubber.value === elScrubber.max) {
-      state.replayPosition = 0;
+    if (state.scenario === 'recorded' && !state.playing && Number(elScrubber.value) === Number(elScrubber.max)) {
+      state.replayTime = state.trajectory.frames[0].time;
       showFrame(0);
     }
     state.playing = !state.playing;
@@ -668,7 +680,7 @@
     state.playing = false;
     elPlay.textContent = '▶ Play';
     const index = Number(elScrubber.value);
-    state.replayPosition = index;
+    state.replayTime = state.trajectory.frames[index].time;
     showFrame(index);
   });
 
